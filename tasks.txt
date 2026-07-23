@@ -1,0 +1,5 @@
+Step-1: User registration (via email + password)
+Step-2: User login (via email + password) -> JWT (access token)
+Step-3: User login (via email + password) -> JWT (access token + refresh token)
+Step-4: User login (via OAuth2) -> JWT 
+Step-5: M2M tokens
