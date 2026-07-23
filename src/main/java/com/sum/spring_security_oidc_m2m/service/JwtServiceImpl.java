@@ -1,9 +1,11 @@
 package com.sum.spring_security_oidc_m2m.service;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -21,6 +23,9 @@ import com.nimbusds.jose.crypto.MACSigner;
 import com.nimbusds.jose.crypto.MACVerifier;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import com.sum.spring_security_oidc_m2m.entity.RefreshToken;
+import com.sum.spring_security_oidc_m2m.entity.User;
+import com.sum.spring_security_oidc_m2m.repository.RefreshTokenRepository;
 import com.sum.spring_security_oidc_m2m.security.CustomUserDetails;
 
 import lombok.RequiredArgsConstructor;
@@ -38,8 +43,20 @@ public class JwtServiceImpl implements JwtService {
     @Value("${jwt.expiration}")
     private long expiration;
 
+    @Value("${jwt.refresh-expiration}")
+    private long refreshExpiration;
+
+    private final RefreshTokenRepository refreshTokenRepository;
+
     @Override
     public String generateToken(CustomUserDetails user) {
+        return generateToken(
+            user,
+            Duration.ofMillis(expiration),
+            "access");
+    }
+
+    private String generateToken(CustomUserDetails user, Duration validity, String tokenType) {
         Instant now = Instant.now();
 
         List<String> roles = user.getAuthorities()
@@ -51,8 +68,10 @@ public class JwtServiceImpl implements JwtService {
                 .subject(user.getUsername())
                 .issuer(issuer)
                 .issueTime(Date.from(now))
-                .expirationTime(Date.from(now.plusMillis(expiration)))
+                .expirationTime(Date.from(now.plus(validity)))
+                .jwtID(UUID.randomUUID().toString())
                 .claim("userId", user.getId().toString())
+                .claim("token_type", tokenType)
                 .claim("roles", roles)
                 .build();
 
@@ -67,6 +86,21 @@ public class JwtServiceImpl implements JwtService {
         } catch (JOSEException e) {
             throw new RuntimeException("Failed to generate JWT", e);
         }
+    }
+
+    @Override
+    public RefreshToken generateAndPersistRefreshToken(User user) {
+        String refreshToken = UUID.randomUUID().toString();
+
+        RefreshToken refreshTokenEntity = new RefreshToken();
+        refreshTokenEntity.setRefreshToken(refreshToken);
+        refreshTokenEntity.setUser(user);
+        refreshTokenEntity.setExpiresAt(Instant.now().plusMillis(refreshExpiration));
+        refreshTokenEntity.setRevoked(false);
+
+        refreshTokenRepository.save(refreshTokenEntity);
+        
+        return refreshTokenEntity;
     }
 
     private JWTClaimsSet extractVerifiedClaims(String token) {

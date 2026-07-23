@@ -29,7 +29,7 @@ public class RefreshToken {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(nullable = false, name = "token")
+    @Column(nullable = false, name = "token", unique = true)
     private String refreshToken;
 
     @ManyToOne

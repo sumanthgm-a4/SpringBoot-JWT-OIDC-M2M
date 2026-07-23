@@ -9,6 +9,8 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+import com.sum.spring_security_oidc_m2m.oidc.CustomOidcUserService;
+import com.sum.spring_security_oidc_m2m.oidc.OAuth2AuthenticationSuccessHandler;
 import com.sum.spring_security_oidc_m2m.security.JwtAuthenticationFilter;
 
 import jakarta.servlet.http.HttpServletResponse;
@@ -21,6 +23,8 @@ import lombok.RequiredArgsConstructor;
 public class SecurityConfiguration {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final CustomOidcUserService customOidcUserService;
+    private final OAuth2AuthenticationSuccessHandler oAuth2AuthenticationSuccessHandler;
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -32,6 +36,15 @@ public class SecurityConfiguration {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/auth/**", "/error").permitAll()
                 .anyRequest().authenticated()
+            )
+            .oauth2Login(oauth -> oauth
+                .authorizationEndpoint(authEndPoint -> 
+                    authEndPoint.baseUri("/auth/oidc")
+                )
+                .userInfoEndpoint(userInfo ->
+                        userInfo.oidcUserService(customOidcUserService)
+                )
+                .successHandler(oAuth2AuthenticationSuccessHandler)
             )
             .exceptionHandling(exception -> exception
                 .authenticationEntryPoint((request, response, ex) -> {
