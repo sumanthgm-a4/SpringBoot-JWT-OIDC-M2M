@@ -38,6 +38,7 @@ out/
 
 ### ENV Variables ###
 *.env 
+.env.*
 
 ### keys ###
 *.pem

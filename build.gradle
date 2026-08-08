@@ -38,6 +38,10 @@ dependencies {
 	testAnnotationProcessor 'org.projectlombok:lombok'
 }
 
+bootBuildImage {
+	imageName = "docker.io/sumanthgma4/spring-security-oidc-m2m:latest"
+}
+
 tasks.named('test') {
 	useJUnitPlatform()
 }
